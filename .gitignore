@@ -1,0 +1,31 @@
+# --- Binaries & Build Output ---
+/bin/
+*.exe
+*.test
+*.out
+*.prof
+
+# --- Local Configuration & Secrets ---
+# NEVER commit .env files containing real keys
+.env
+.env.local
+config.local.yaml
+
+# --- IDE & Editor Settings ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- OS Specific ---
+.DS_Store
+Thumbs.db
+
+# --- Dependency Directories ---
+# Ignore vendor unless you explicitly want to vendor dependencies
+vendor/
+
+# --- Redis (Local Development) ---
+# Prevent committing the local database dump if running Redis locally
+dump.rdb
+

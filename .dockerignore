@@ -1,0 +1,27 @@
+# --- Version Control ---
+.git/
+.gitignore
+
+# --- Local Artifacts ---
+# Don't copy local binaries into the container; let the multi-stage build handle it
+bin/
+vendor/
+
+# --- Secrets ---
+.env
+.dockerignore
+
+# --- Logs & Test Output ---
+*.log
+coverage.out
+
+# --- Documentation ---
+# Exclude large docs/PDFs to keep the build context small
+*.md
+*.pdf
+Codeexec Design Docs.pdf
+
+# --- IDE Settings ---
+.vscode/
+.idea/
+.DS_Store
