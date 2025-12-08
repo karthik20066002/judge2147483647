@@ -1,29 +1,26 @@
-# Stage 1: Build the bootstrapper
-FROM golang:1.22-alpine AS builder
-WORKDIR /app
+# Stage 1: Fetch Bootstrapper
+FROM cee-base:latest AS bootstrapper_source
 
-COPY go.mod go.sum ./
-RUN go mod download
-
-COPY pkg/ pkg/
-COPY internal/ internal/
-COPY cmd/ cmd/
-
-RUN CGO_ENABLED=0 go build -o /bootstrapper cmd/bootstrapper/main.go
-
-# Stage 2: Runtime (C++)
+# Stage 2: C++ Runtime
 FROM gcc:12
 
+# Security: Create non-root user (Debian syntax)
 RUN groupadd -g 1001 codeuser && \
-    useradd -m -u 1001 -g 1001 codeuser
+    useradd -m -u 1001 -g codeuser codeuser
 
-COPY --from=builder /bootstrapper /usr/local/bin/bootstrapper
+# Copy binary
+COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
+
+# Set permissions
 RUN chmod 0755 /usr/local/bin/bootstrapper && \
     chown codeuser:codeuser /usr/local/bin/bootstrapper
 
+# Workspace for user-submitted code
 WORKDIR /home/codeuser/app
-RUN chown codeuser:codeuser /home/codeuser/app
+RUN chown -R codeuser:codeuser /home/codeuser
 
+# Drop privileges
 USER codeuser
 
+# Entrypoint: Bootstrapper handles execution
 ENTRYPOINT ["/usr/local/bin/bootstrapper"]

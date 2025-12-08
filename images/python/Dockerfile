@@ -1,39 +1,26 @@
-# Stage 1: Build the bootstrapper
-FROM golang:1.22-alpine AS builder
-WORKDIR /app
+# Stage 1: Fetch Bootstrapper from Base
+FROM cee-base:latest AS bootstrapper_source
 
-# Copy dependency files and download modules
-COPY go.mod go.sum ./
-RUN go mod download
-
-# Copy source code because stage 2 does NOT contain these files
-# Future proof: Supports imports from pkg/, internal/, cmd/
-COPY pkg/ pkg/
-COPY internal/ internal/
-COPY cmd/ cmd/
-
-# Build bootstrapper binary
-RUN go build -o /bootstrapper cmd/bootstrapper/main.go
-
-
-# Stage 2: Final runtime image
+# Stage 2: Python Runtime
 FROM python:3.11-slim
 
-# Create non-root user (UID 1001)
+# Security: Create non-root user (Debian syntax)
 RUN groupadd -g 1001 codeuser && \
-    useradd -m -u 1001 -g 1001 codeuser
+    useradd -m -u 1001 -g codeuser codeuser
 
-# Install bootstrapper
-COPY --from=builder /bootstrapper /usr/local/bin/bootstrapper
+# Copy binary from the base image stage
+COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
+
+# Set permissions
 RUN chmod 0755 /usr/local/bin/bootstrapper && \
     chown codeuser:codeuser /usr/local/bin/bootstrapper
 
-# Working directory for executed code
+# Workspace for user-submitted code
 WORKDIR /home/codeuser/app
-RUN chown codeuser:codeuser /home/codeuser/app
+RUN chown -R codeuser:codeuser /home/codeuser
 
-# Drop to least privilege user
+# Drop privileges
 USER codeuser
 
-# Bootstrapper is PID 1
+# Entrypoint: Bootstrapper handles execution
 ENTRYPOINT ["/usr/local/bin/bootstrapper"]

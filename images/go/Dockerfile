@@ -1,37 +1,26 @@
-#Stage 1: Build the bootstrapper
-FROM golang:1.22-alpine AS builder
-WORKDIR /app
+# Stage 1: Fetch Bootstrapper
+FROM cee-base:latest AS bootstrapper_source
 
-# Cache dependencies
-COPY go.mod go.sum ./
-RUN go mod download
-
-# Copy all source code 
-COPY pkg/ pkg/
-COPY internal/ internal/
-COPY cmd/ cmd/
-
-# Build static bootstrapper binary
-# Static binary for max compatibility
-RUN CGO_ENABLED=0 go build -o /bootstrapper cmd/bootstrapper/main.go
-
-
-#Stage 2: Go Runtime
+# Stage 2: Go Runtime
 FROM golang:1.22-alpine
 
-# Create non-root user (UID 1001)
+# Security: Create non-root user (Alpine syntax)
 RUN addgroup -g 1001 codeuser && \
     adduser -u 1001 -G codeuser -D -h /home/codeuser codeuser
 
-# Inject bootstrapper
-COPY --from=builder /bootstrapper /usr/local/bin/bootstrapper
+# Copy binary
+COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
+
+# Set permissions
 RUN chmod 0755 /usr/local/bin/bootstrapper && \
     chown codeuser:codeuser /usr/local/bin/bootstrapper
 
-# Working directory for user code
+# Workspace for user-submitted code
 WORKDIR /home/codeuser/app
-RUN chown codeuser:codeuser /home/codeuser/app
+RUN chown -R codeuser:codeuser /home/codeuser
 
+# Drop privileges
 USER codeuser
 
+# Entrypoint: Bootstrapper handles execution
 ENTRYPOINT ["/usr/local/bin/bootstrapper"]
