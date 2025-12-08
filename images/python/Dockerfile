@@ -1,4 +1,4 @@
-# Stage 1: Fetch Bootstrapper from Base
+# Stage 1: Fetch Bootstrapper
 FROM cee-base:latest AS bootstrapper_source
 
 # Stage 2: Python Runtime
@@ -8,7 +8,7 @@ FROM python:3.11-slim
 RUN groupadd -g 1001 codeuser && \
     useradd -m -u 1001 -g codeuser codeuser
 
-# Copy binary from the base image stage
+# Copy bootstrapper binary from the base image stage
 COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
 
 # Set permissions

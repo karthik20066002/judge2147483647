@@ -8,7 +8,7 @@ FROM gcc:12
 RUN groupadd -g 1001 codeuser && \
     useradd -m -u 1001 -g codeuser codeuser
 
-# Copy binary
+# Copy bootstrapper binary from the base image stage
 COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
 
 # Set permissions

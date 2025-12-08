@@ -8,7 +8,7 @@ FROM golang:1.22-alpine
 RUN addgroup -g 1001 codeuser && \
     adduser -u 1001 -G codeuser -D -h /home/codeuser codeuser
 
-# Copy binary
+# Copy bootstrapper binary from the base image stage
 COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
 
 # Set permissions
