@@ -14,7 +14,7 @@ type Client struct {
 	dockerCli *client.Client
 }
 
-// NewClient initializes the Docker client
+// NewClient initializes the Docker client using environment configuration.
 func NewClient() (*Client, error) {
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
@@ -23,33 +23,37 @@ func NewClient() (*Client, error) {
 	return &Client{dockerCli: cli}, nil
 }
 
-// CreateTask spawns a service with runsc runtime and security constraints.
-func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpuLimitNano int64, memLimitBytes int64) error {
+// Close releases the Docker client resources safely.
+func (c *Client) Close() error {
+	if c == nil || c.dockerCli == nil {
+		return nil
+	}
+	return c.dockerCli.Close()
+}
 
-	// Security Constraints
-	user := "1001" // Unprivileged execution user
+// CreateTask provisions a one-shot Swarm service for executing a user job.
+// Returns the Swarm Service ID.
+func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpuLimitNano int64, memLimitBytes int64) (string, error) {
 
-	// Prepare Environment Variables
+	user := "1001" // non-root user inside runner
+
 	env := []string{
 		fmt.Sprintf("JOB_ID=%s", jobID),
 		"REDIS_ADDR=redis:6379",
 	}
 
-	// Task Template with Security Constraints
-	taskTemplate := swarm.TaskTemplate{
+	taskSpec := swarm.TaskSpec{
 		ContainerSpec: &swarm.ContainerSpec{
 			Image:    image,
 			User:     user,
-			ReadOnly: true, // Read-only root filesystem (enforced by Swarm)
+			ReadOnly: true,
 			Env:      env,
 			Mounts: []mount.Mount{
 				{
 					Type:   mount.TypeTmpfs,
-					Target: "/tmp", // Only writable directory inside the sandbox
+					Target: "/tmp",
 				},
 			},
-			// NOTE: gVisor runtime itself is enforced at the daemon level
-			// via "default-runtime": "runsc" in daemon.json.
 		},
 
 		Resources: &swarm.ResourceRequirements{
@@ -59,18 +63,12 @@ func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpu
 			},
 		},
 
-		// Ensure EXACTLY one execution. No retries.
 		RestartPolicy: &swarm.RestartPolicy{
 			Condition: swarm.RestartPolicyConditionNone,
 		},
 
 		Networks: []swarm.NetworkAttachmentConfig{
-			{
-				Target: "restricted_overlay", 
-				// IMPORTANT:
-				// This network MUST be created manually on the Swarm manager:
-				//   docker network create --driver overlay --attachable restricted_overlay
-			},
+			{Target: "restricted_overlay"},
 		},
 	}
 
@@ -78,9 +76,7 @@ func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpu
 		Annotations: swarm.Annotations{
 			Name: fmt.Sprintf("job-%s", jobID),
 		},
-		TaskTemplate: taskTemplate,
-
-		// One-off execution means exactly 1 replica
+		TaskTemplate: taskSpec,
 		Mode: swarm.ServiceMode{
 			Replicated: &swarm.ReplicatedService{
 				Replicas: uint64Ptr(1),
@@ -88,11 +84,14 @@ func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpu
 		},
 	}
 
-	_, err := c.dockerCli.ServiceCreate(ctx, spec, types.ServiceCreateOptions{})
-	return err
+	resp, err := c.dockerCli.ServiceCreate(ctx, spec, types.ServiceCreateOptions{})
+	if err != nil {
+		return "", fmt.Errorf("creating swarm service: %w", err)
+	}
+
+	return resp.ID, nil
 }
 
-// Helper to pass uint64 pointer
 func uint64Ptr(i uint64) *uint64 {
 	return &i
 }
