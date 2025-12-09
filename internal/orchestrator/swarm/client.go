@@ -51,7 +51,12 @@ func (c *Client) CreateTask(ctx context.Context, jobID string, image string, cpu
 			Mounts: []mount.Mount{
 				{
 					Type:   mount.TypeTmpfs,
-					Target: "/tmp",
+					Target: "/tmp", // Only writable directory inside the sandbox
+					// Limit tmpfs to 25% of the total container memory.
+					// This prevents /tmp usage from starving the application runtime.
+					TmpfsOptions: &mount.TmpfsOptions{
+						SizeBytes: memLimitBytes / 4,
+					},
 				},
 			},
 		},
