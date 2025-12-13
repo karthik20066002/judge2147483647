@@ -20,7 +20,7 @@ WORKDIR /home/codeuser/app
 RUN chown -R codeuser:codeuser /home/codeuser
 
 # Set environment variables
-ENV EXEC_CMD="/usr/local/go/bin/go run /home/codeuser/main.go"
+ENV EXEC_CMD="/usr/bin/go run /home/codeuser/main.go"
 ENV CODE_PATH=/home/codeuser/main.go
 
 # Drop privileges

@@ -22,7 +22,7 @@ RUN chown -R codeuser:codeuser /home/codeuser
 
 # Set environment variables
 ENV EXEC_CMD="/home/codeuser/a.out"
-ENV COMPILER_CMD="/usr/local/bin/g++ /home/codeuser/main.cpp -Wall -Wextra -lm"
+ENV COMPILER_CMD="/usr/bin/g++ /home/codeuser/main.cpp -o /home/codeuser/a.out -Wall -Wextra -lm"
 ENV CODE_PATH=/home/codeuser/main.cpp
 # Drop privileges
 USER codeuser

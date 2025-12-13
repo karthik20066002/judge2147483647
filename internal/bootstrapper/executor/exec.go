@@ -57,6 +57,7 @@ func Run(ctx context.Context, job types.Job, limits types.ResourceLimits) (*type
 
 	// Setting up execution command
 	execcmd := strings.TrimSpace(os.Getenv("EXEC_CMD"))
+	execparts := strings.Fields(execcmd) // Split command into binary + args
 	stublaunch := "./stub"
 	stubargs := []string{
 		"--cpu-ms=" + strconv.Itoa(limits.Timeout),
@@ -64,8 +65,8 @@ func Run(ctx context.Context, job types.Job, limits types.ResourceLimits) (*type
 		"--nproc=" + "5",   //hardcoded for now
 		"--fileops=" + "3", //hardcoded for now
 		"--",
-		execcmd,
 	}
+	stubargs = append(stubargs, execparts...)                // Append all parts of the command
 	cmd := exec.CommandContext(ctx, stublaunch, stubargs...) // args added
 	var stdout, stderr strings.Builder
 	stdinData := strings.Join(job.Stdin, "\n")

@@ -21,7 +21,7 @@ WORKDIR /home/codeuser/app
 RUN chown -R codeuser:codeuser /home/codeuser
 
 # Set environment variables
-ENV EXEC_CMD="/usr/local/bin/python3 /home/codeuser/main.py"
+ENV EXEC_CMD="/usr/bin/python3 /home/codeuser/main.py"
 ENV CODE_PATH=/home/codeuser/main.py
 
 # Drop privileges

@@ -21,7 +21,7 @@ WORKDIR /home/codeuser/app
 RUN chown -R codeuser:codeuser /home/codeuser
 
 # Set environment variables
-ENV EXEC_CMD="/usr/local/bin/node /home/codeuser/main.js"
+ENV EXEC_CMD="/usr/bin/node /home/codeuser/main.js"
 ENV CODE_PATH=/home/codeuser/main.js
 
 # Drop privileges

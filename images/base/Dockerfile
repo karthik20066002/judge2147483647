@@ -13,7 +13,7 @@ COPY cmd/ cmd/
 
 # Build static bootstrapper
 RUN CGO_ENABLED=0 go build -o /bootstrapper cmd/bootstrapper/main.go
-RUN go build -o /stub cmd/stub/stub.go
+RUN CGO_ENABLED=0 go build -o /stub cmd/stub/stub.go
 
 # Final base image — contains only the bootstrapper
 FROM alpine:latest
@@ -23,5 +23,5 @@ COPY --from=builder /bootstrapper /bootstrapper
 COPY --from=builder /stub /stub
 
 # Permissions
-RUN chmod 0755 /bootstrapper
+RUN chmod 0755 /bootstrapper /stub
 
