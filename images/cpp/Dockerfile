@@ -10,17 +10,23 @@ RUN groupadd -g 1001 codeuser && \
 
 # Copy bootstrapper binary from the base image stage
 COPY --from=bootstrapper_source /bootstrapper /usr/local/bin/bootstrapper
+COPY --from=bootstrapper_source /stub /usr/local/bin/stub
 
 # Set permissions
-RUN chmod 0755 /usr/local/bin/bootstrapper && \
-    chown codeuser:codeuser /usr/local/bin/bootstrapper
+RUN chmod 0755 /usr/local/bin/bootstrapper /usr/local/bin/stub && \
+    chown codeuser:codeuser /usr/local/bin/bootstrapper /usr/local/bin/stub
 
 # Workspace for user-submitted code
 WORKDIR /home/codeuser/app
 RUN chown -R codeuser:codeuser /home/codeuser
 
+# Set environment variables
+ENV EXEC_CMD="/home/codeuser/a.out"
+ENV COMPILER_CMD="/usr/local/bin/g++ /home/codeuser/main.cpp -Wall -Wextra -lm"
+ENV CODE_PATH=/home/codeuser/main.cpp
 # Drop privileges
 USER codeuser
+
 
 # Entrypoint: Bootstrapper handles execution
 ENTRYPOINT ["/usr/local/bin/bootstrapper"]
